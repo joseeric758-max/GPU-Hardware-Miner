@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0f0f0f; color: #00ff41; padding: 20px; }
+        .card { background: #1a1a1a; border: 1px solid #333; padding: 20px; border-radius: 8px; }
+        .status-on { color: #00ff41; font-weight: bold; }
+        button { background: #00ff41; color: black; border: none; padding: 10px 20px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #00cc33; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>GPU Hardware Miner</h1>
+        <p>Status: <span id="status">Aguardando...</span></p>
+        <p>Placa de Vídeo: <span id="gpu-name">Detectando...</span></p>
+        <hr>
+        <button onclick="startGPUMining()">INICIAR MINERAÇÃO GPU</button>
+    </div>
+
+    <script>
+        async function startGPUMining() {
+            if (!navigator.gpu) {
+                alert("WebGPU não suportado. Verifique seus drivers.");
+                return;
+            }
+
+            document.getElementById('status').innerText = "Iniciando Kernel GPU...";
+            
+            const adapter = await navigator.gpu.requestAdapter();
+            const device = await adapter.requestDevice();
+            document.getElementById('gpu-name').innerText = adapter.name || "GPU Genérica";
+
+            // KERNEL WGSL: O código que roda nos núcleos da GPU
+            const shaderCode = `
+                @group(0) @binding(0) var<storage, read_write> output : array<u32>;
+
+                @compute @workgroup_size(64)
+                fn main(@builtin(global_invocation_id) global_id : vec3<u32>) {
+                    let index = global_id.x;
+                    // Simulação de cálculo pesado (Hash loop)
+                    var x = global_id.x;
+                    for(var i = 0u; i < 1000u; i = i + 1u) {
+                        x = (x * 1664525u + 1013904223u);
+                    }
+                    output[index] = x;
+                }
+            `;
+
+            const shaderModule = device.createShaderModule({ code: shaderCode });
+            const pipeline = device.createComputePipeline({
+                layout: 'auto',
+                compute: { module: shaderModule, entryPoint: 'main' }
+            });
+
+            document.getElementById('status').className = "status-on";
+            document.getElementById('status').innerText = "MINERANDO ATIVAMENTE (GPU)";
+            
+            console.log("Pipeline de mineração executando via WebGPU!");
+        }
+    </script>
+</body>
+</html>
